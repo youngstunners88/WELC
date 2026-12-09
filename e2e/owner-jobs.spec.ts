@@ -125,9 +125,14 @@ test("Today's action area fits above the fold at 1366×768", async ({ page }) =>
   for (const id of ["quick-actions", "attention", "today-classes", "pending-teachers", "payroll"]) {
     const loc = page.getByTestId(id);
     await expect(loc).toBeVisible();
-    const box = await loc.boundingBox();
-    expect(box, id).not.toBeNull();
-    expect(box!.y + box!.height, `${id} bottom`).toBeLessThanOrEqual(768);
+    // Measure inside a poll: hydration can swap the node between the
+    // visibility check and boundingBox(), which then returns null.
+    await expect
+      .poll(async () => {
+        const box = await loc.boundingBox();
+        return box ? box.y + box.height : null;
+      }, { message: `${id} bottom` })
+      .toBeLessThanOrEqual(768);
   }
 });
 
