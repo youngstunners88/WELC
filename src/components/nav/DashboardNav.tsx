@@ -8,22 +8,18 @@ import {
   BookOpen,
   Users,
   History,
-  Presentation,
-  ClipboardList,
   FolderOpen,
   Wallet,
-  Bell,
   CalendarDays,
-  FileText,
-  BookMarked,
   MessagesSquare,
-  LineChart,
-  ScrollText,
   Settings,
   LogOut,
   Menu,
   X,
+  Sun,
+  MoreHorizontal,
 } from "lucide-react";
+import { OWNER_NAV, activeOwnerGroup, type OwnerGroupIcon } from "@/lib/nav";
 import { WelcMark } from "@/components/brand/WelcMark";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/app/(dashboard)/actions";
@@ -39,28 +35,24 @@ interface NavItem {
   badge?: string;
 }
 
+const OWNER_GROUP_ICONS: Record<OwnerGroupIcon, typeof LayoutDashboard> = {
+  today: Sun,
+  classes: BookOpen,
+  people: Users,
+  messages: MessagesSquare,
+  money: Wallet,
+  more: MoreHorizontal,
+};
+
 function itemsForRole(role: Role, dict: Dictionary): NavItem[] {
   if (role === "owner") {
-    return [
-      { href: "/owner", label: dict.nav.dashboard, icon: LayoutDashboard },
-      { href: "/owner/classes", label: dict.nav.classes, icon: BookOpen },
-      { href: "/owner/people", label: dict.nav.people, icon: Users },
-      { href: "/owner/attendance", label: dict.nav.attendance, icon: ClipboardList },
-      { href: "/calendar", label: dict.nav.calendar, icon: CalendarDays },
-      { href: "/owner/reminders", label: dict.nav.reminders, icon: Bell },
-      { href: "/owner/messages", label: dict.nav.messages, icon: MessagesSquare },
-      { href: "/owner/digests", label: dict.nav.digests, icon: LineChart },
-      { href: "/owner/reports", label: dict.nav.reports, icon: FileText },
-      { href: "/owner/revenue", label: dict.nav.revenue, icon: Wallet },
-      { href: "/owner/audit", label: dict.nav.activity, icon: ScrollText },
-      {
-        href: "/owner/notebook",
-        label: dict.nav.notebook,
-        icon: BookMarked,
-        badge: dict.notebook.badge,
-      },
-      { href: "/teacher", label: dict.nav.teaching, icon: Presentation },
-    ];
+    // Six groups instead of 13 flat links; each group's pages show as tabs
+    // (OwnerSectionTabs) once you're inside it. Model + tests: src/lib/nav.ts.
+    return OWNER_NAV.map((g) => ({
+      href: g.href,
+      label: dict.nav[g.label],
+      icon: OWNER_GROUP_ICONS[g.key],
+    }));
   }
   if (role === "teacher") {
     return [
@@ -158,7 +150,9 @@ export function DashboardNav({
         <div className="flex flex-col gap-0.5">
           {items.map((item) => {
             const active =
-              pathname === item.href || pathname.startsWith(item.href + "/");
+              role === "owner"
+                ? activeOwnerGroup(pathname)?.href === item.href
+                : pathname === item.href || pathname.startsWith(item.href + "/");
             const Icon = item.icon;
             return (
               <Link

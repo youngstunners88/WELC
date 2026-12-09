@@ -10,7 +10,10 @@ export function formatDateTime(iso: string | Date): string {
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    hour12: false,
+    // Not `hour12: false`: on Node 20's ICU that selects the h24 cycle for
+    // en-CA, so midnight renders as "24:00" (the previous day, to a reader).
+    // h23 is 00–23 on every runtime.
+    hourCycle: "h23",
   });
 }
 

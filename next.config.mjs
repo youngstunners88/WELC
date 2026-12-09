@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The e2e suite builds against a mock Supabase (NEXT_PUBLIC_* values are
+  // inlined at build time), so it builds into its own directory rather than
+  // clobbering a real .next build. Unset everywhere else → default ".next".
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co" }],
   },

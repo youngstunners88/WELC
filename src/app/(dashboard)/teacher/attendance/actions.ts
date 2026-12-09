@@ -54,8 +54,10 @@ export async function markAttendance(
 ) {
   if (!ATTENDANCE_MARKS.includes(mark)) return { error: "Invalid mark" };
 
-  // Only teachers/owners may mark; RLS further restricts to the session's own
-  // teacher, so an owner can only mark sessions for classes they teach.
+  // Only teachers/owners may mark. RLS is the real check: a teacher may only
+  // mark sessions of classes they teach ("attendance: teacher manages for own
+  // sessions"); the owner may mark any session ("attendance: owner full
+  // access"), which is what lets the owner's Today page link to every class.
   const auth = await requireRoleAction(["owner", "teacher"]);
   if (!auth.ok) return { error: auth.error };
 

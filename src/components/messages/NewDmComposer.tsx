@@ -19,12 +19,18 @@ interface MemberOption {
 export function NewDmComposer({
   members,
   dict,
+  defaultOpen = false,
+  onClose,
 }: {
   members: MemberOption[];
   dict: Dictionary;
+  /** Start expanded (used inside the Today page's dialog). */
+  defaultOpen?: boolean;
+  /** Replaces the collapse-to-button behaviour of the close (X) control. */
+  onClose?: () => void;
 }) {
   const m = dict.messages;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [memberId, setMemberId] = useState("");
   const [body, setBody] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -72,7 +78,7 @@ export function NewDmComposer({
         </p>
         <button
           type="button"
-          onClick={() => setOpen(false)}
+          onClick={() => (onClose ? onClose() : setOpen(false))}
           className="rounded-md p-1 text-muted-foreground hover:bg-muted"
           aria-label={dict.common.cancel}
         >

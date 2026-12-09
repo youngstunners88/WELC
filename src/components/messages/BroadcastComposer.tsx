@@ -21,7 +21,14 @@ import type { Dictionary } from "@/lib/i18n";
 type Audience = "all" | "teachers" | "students";
 type Recurrence = "none" | "weekly" | "monthly";
 
-export function BroadcastComposer({ dict }: { dict: Dictionary }) {
+export function BroadcastComposer({
+  dict,
+  onDone,
+}: {
+  dict: Dictionary;
+  /** Called after a successful send/schedule (e.g. to close a dialog). */
+  onDone?: () => void;
+}) {
   const m = dict.messages;
   const [audience, setAudience] = useState<Audience>("all");
   const [body, setBody] = useState("");
@@ -70,6 +77,7 @@ export function BroadcastComposer({ dict }: { dict: Dictionary }) {
       setBody("");
       setSendAt("");
       router.refresh();
+      onDone?.();
     });
   }
 
