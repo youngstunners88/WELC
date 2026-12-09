@@ -71,7 +71,8 @@ export default async function OwnerPeoplePage() {
       return `${(hoursByTeacher.get(p.id) ?? 0).toFixed(1)} ${dict.manage.hoursThisMonth}`;
     if (p.role === "student") {
       const r = rateByStudent.get(p.id);
-      return r == null ? "—" : `${Math.round(r * 100)}% ${dict.manage.attendanceRate}`;
+      // v_student_attendance.attendance_rate is already a percentage (0–100).
+      return r == null ? "—" : `${Math.round(Number(r))}% ${dict.manage.attendanceRate}`;
     }
     return "—";
   }

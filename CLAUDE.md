@@ -66,6 +66,7 @@ worth testing, extract it first (see `sanitize.ts`, `security-headers.ts`).
 npm run dev          npm test          # vitest
 npm run lint         npm run type-check
 npx next build
+npm run e2e          # owner click-budget suite vs a mock Supabase (e2e/README.md)
 node ops/apply-migrations.mjs          # applies pending SQL via Management API
 node ops/llm/openrouter.mjs models qwen
 ```

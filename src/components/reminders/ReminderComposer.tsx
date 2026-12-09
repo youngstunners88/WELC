@@ -24,9 +24,12 @@ export interface SessionOption {
 export function ReminderComposer({
   sessions,
   dict,
+  onDone,
 }: {
   sessions: SessionOption[];
   dict: Dictionary;
+  /** Called after a successful send/schedule (e.g. to close a dialog). */
+  onDone?: () => void;
 }) {
   const router = useRouter();
   const [audience, setAudience] = useState<Audience>("tomorrow");
@@ -40,6 +43,7 @@ export function ReminderComposer({
     setMessage("");
     setSendAt("");
     router.refresh();
+    onDone?.();
   }
 
   function submit() {

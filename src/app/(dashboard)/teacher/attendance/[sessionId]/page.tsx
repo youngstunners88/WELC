@@ -73,10 +73,21 @@ export default async function AttendancePage({
 
   const link = safeUrl(session.classes?.meeting_link);
 
+  // Owners now reach this sheet from their Today page, so "Back" returns there.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const { data: me } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user?.id ?? "")
+    .single<{ role: string }>();
+  const backHref = me?.role === "owner" ? "/owner" : "/teacher";
+
   return (
     <div className="space-y-6">
       <Button asChild variant="ghost" size="sm">
-        <Link href="/teacher">← {dict.common.back}</Link>
+        <Link href={backHref}>← {dict.common.back}</Link>
       </Button>
 
       <Card>
