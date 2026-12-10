@@ -33,8 +33,9 @@ jobs:
         run: npm test
 
       - name: Dependency vulnerability audit (high/critical only)
+        # Blocking: the production tree is clean as of the Next 15 upgrade,
+        # so any new high/critical advisory fails CI until it is addressed.
         run: npm audit --omit=dev --audit-level=high
-        continue-on-error: true # tracked, not blocking yet — see SECURITY.md
 
       - name: Build
         run: npm run build
