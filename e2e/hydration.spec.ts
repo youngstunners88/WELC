@@ -83,3 +83,30 @@ test("login server action submits and returns a client-visible result", async ({
   await expect.poll(() => actionCalls.length).toBeGreaterThan(0);
   await expect(page.locator("[data-sonner-toast]").first()).toBeVisible();
 });
+
+test("self-hosted Noto Sans KR loads under the CSP (Korean glyphs included)", async ({ page }) => {
+  const cspErrors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error" && /Content Security Policy/i.test(m.text())) cspErrors.push(m.text());
+  });
+  await page.context().addCookies([{ name: "welc_locale", value: "ko", url: APP_URL }]);
+  const fontResponses: string[] = [];
+  page.on("response", (r) => {
+    if (/\.woff2?$/.test(new URL(r.url()).pathname)) fontResponses.push(`${r.status()} ${r.url()}`);
+  });
+
+  await page.goto("/login");
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    await document.fonts.load('400 16px "Noto Sans KR"', "로그인");
+    return document.fonts.check('400 16px "Noto Sans KR"', "로그인");
+  });
+  expect(loaded).toBe(true);
+
+  // Fonts come from this app, never from Google, and every one loaded.
+  expect(fontResponses.length).toBeGreaterThan(0);
+  for (const r of fontResponses) {
+    expect(r).toMatch(new RegExp(`^200 ${APP_URL}/_next/static/`));
+  }
+  expect(cspErrors).toEqual([]);
+});
