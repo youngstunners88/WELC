@@ -113,10 +113,13 @@ Notes
   `target_type` strings into `audit_log` with their own real actor id and role.
   Cannot impersonate others, but a student can add noise such as
   `broadcast.send` entries. Integrity-only; consider an allowlist of actions.
-- C. `rpc_check_and_bump_ai_usage` and table `ai_usage_daily` are defined in
-  `20260614_security_hardening.sql` but do NOT exist in the live DB, so
-  `/api/ai/chat` gets an RPC error and answers 429 for every user. Migration
-  `20260614` appears not (fully) applied; apply it or investigate.
+- C. **Resolved 2026-12-10.** `rpc_check_and_bump_ai_usage` and table
+  `ai_usage_daily` (from `20260614_security_hardening.sql`) were missing from
+  the live DB, so `/api/ai/chat` answered 429 for every user. The migration was
+  applied on 2026-12-10 and verified as a signed-in student inside a
+  rolled-back transaction: calls under the limit succeed, the call over it is
+  refused, direct writes to the table are denied, anon cannot execute the RPC,
+  and the SECURITY DEFINER guard query reports no violations.
 - Not SECURITY DEFINER, out of scope: `enforce_commitment_window()` (trigger)
   still carries the default PUBLIC/anon EXECUTE; harmless but could be revoked.
 
@@ -127,8 +130,8 @@ Notes
   Auth's own server-side limits, and a shared pre-auth limiter would need an
   anon-writable table/RPC (a new abuse surface) and raises the lockout risk
   CLAUDE.md warns about. The AI chat's durable cap is the DB-side
-  `rpc_check_and_bump_ai_usage` — which only works once `20260614` is applied
-  (see note C above; until then AI chat fails closed with 429 for everyone).
+  `rpc_check_and_bump_ai_usage` (50 messages/user/day, Asia/Seoul day),
+  applied 2026-12-10 — see note C above.
 - **Leaked-password (HIBP) checking** runs in-app in `signUp`. Signup is the
   only in-app path that sets a password (there is no change/reset flow). Any
   future password change or reset must call `isPasswordPwned` too.
