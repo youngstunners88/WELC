@@ -1,0 +1,32 @@
+# Weekly dependency updates. PRs target the default branch
+# (claude/magical-bell-6SZ0m), which is the production branch for this repo.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 5
+    groups:
+      # Minor/patch bumps arrive as one PR; majors stay separate so each
+      # breaking upgrade can be reviewed (and e2e-verified) on its own.
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Next majors need a deliberate migration (see ops/SECURITY.md), not
+      # an automated bump.
+      - dependency-name: next
+        update-types: [version-update:semver-major]
+      - dependency-name: eslint-config-next
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul

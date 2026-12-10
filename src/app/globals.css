@@ -4,6 +4,8 @@
 
 @layer base {
   :root {
+    /* Self-hosted via @fontsource/noto-sans-kr (imported in app/layout.tsx). */
+    --font-noto-sans-kr: "Noto Sans KR";
     /* WELC Academy Design System */
     --background: 46 28% 97%;
     --foreground: 224 47% 11%;

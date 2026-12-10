@@ -4,8 +4,11 @@ const nextConfig = {
   // inlined at build time), so it builds into its own directory rather than
   // clobbering a real .next build. Unset everywhere else → default ".next".
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // Nothing in src uses next/image. Turning optimisation off disables the
+  // /_next/image endpoint entirely, which removes the attack surface of the
+  // Image Optimization API (SSRF / RCE advisories against Next 14.x).
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "*.supabase.co" }],
+    unoptimized: true,
   },
   async headers() {
     // Content-Security-Policy is NOT set here: it needs a fresh nonce on

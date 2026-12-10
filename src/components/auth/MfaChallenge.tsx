@@ -9,7 +9,14 @@ import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
 import type { Dictionary } from "@/lib/i18n";
 
-export function MfaChallenge({ dict }: { dict: Dictionary }) {
+export function MfaChallenge({
+  dict,
+  next = "/owner",
+}: {
+  dict: Dictionary;
+  /** Where to go once verified; the page passes only allow-listed paths. */
+  next?: string;
+}) {
   const t = dict.security;
   const supabase = createClient();
   const router = useRouter();
@@ -25,13 +32,13 @@ export function MfaChallenge({ dict }: { dict: Dictionary }) {
       const verified = (data?.totp ?? []).find((f) => f.status === "verified");
       if (!verified) {
         // No factor to satisfy — nothing to challenge; send them home.
-        router.replace("/owner");
+        router.replace(next);
         return;
       }
       setFactorId(verified.id);
       setReady(true);
     })();
-  }, [supabase, router]);
+  }, [supabase, router, next]);
 
   async function submit() {
     if (!factorId || code.length < 6) return;
@@ -52,7 +59,7 @@ export function MfaChallenge({ dict }: { dict: Dictionary }) {
         toast.error(vErr.message ?? t.errVerify);
         return;
       }
-      router.replace("/owner");
+      router.replace(next);
       router.refresh();
     } finally {
       setBusy(false);

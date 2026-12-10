@@ -22,7 +22,7 @@ export function CountUp({
   const decimals = match && match[1].includes(".") ? match[1].split(".")[1].length : 0;
 
   const [display, setDisplay] = useState(target === null ? text : "0" + suffix);
-  const raf = useRef<number>();
+  const raf = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (target === null) {

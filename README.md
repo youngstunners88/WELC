@@ -7,9 +7,11 @@ marking, and teacher-hours reporting.
 
 Built for an academy coaching flight-attendant candidates on English interviews.
 
+> **Academy owner?** Start with the [Owner guide · 원장 가이드](docs/OWNER-GUIDE.md).
+
 ## Stack
 
-- **Next.js 14** (App Router, Server Components, Server Actions) · TypeScript (strict)
+- **Next.js 15** (App Router, Server Components, Server Actions) · TypeScript (strict)
 - **Supabase** — PostgreSQL 16 + Auth + Realtime, with Row-Level Security as the perimeter
 - **Tailwind CSS** + lightweight shadcn-style UI · Recharts · Zod · date-fns · lucide-react
 - **i18n** — Korean default, English toggle (cookie-based)

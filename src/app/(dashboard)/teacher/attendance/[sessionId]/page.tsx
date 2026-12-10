@@ -32,11 +32,11 @@ interface CommitmentRow extends Pick<Commitment, "student_id"> {
 export default async function AttendancePage({
   params,
 }: {
-  params: { sessionId: string };
+  params: Promise<{ sessionId: string }>;
 }) {
   const supabase = await createClient();
   const dict = await getDictionary();
-  const { sessionId } = params;
+  const { sessionId } = await params;
 
   const { data: session } = await supabase
     .from("class_sessions")

@@ -235,12 +235,32 @@ export function ownerUser() {
   };
 }
 
+// Bodies of the auth requests the app sent, so tests can assert on what the
+// server actions passed to Supabase. Read with GET /__e2e/last?path=<path>.
+const lastAuthBodies = new Map();
+
 export function createMockServer() {
   return http.createServer((req, res) => {
     const url = new URL(req.url, `http://localhost:${PORT}`);
     if (req.method === "OPTIONS") return send(res, 204);
 
     if (url.pathname === "/health") return send(res, 200, { ok: true });
+    if (url.pathname === "/__e2e/last") {
+      const key = url.searchParams.get("path") ?? "";
+      return send(res, 200, lastAuthBodies.get(key) ?? null);
+    }
+    if (url.pathname === "/auth/v1/recover" && req.method === "POST") {
+      let body = "";
+      req.on("data", (c) => (body += c));
+      req.on("end", () => {
+        lastAuthBodies.set(url.pathname, {
+          query: Object.fromEntries(url.searchParams),
+          body: body ? JSON.parse(body) : null,
+        });
+        send(res, 200, {});
+      });
+      return;
+    }
     if (url.pathname === "/auth/v1/user") return send(res, 200, ownerUser());
     if (url.pathname.startsWith("/auth/v1/")) return send(res, 200, {});
 

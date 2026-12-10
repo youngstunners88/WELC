@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { signIn, signUp } from "@/app/(auth)/login/actions";
@@ -143,7 +144,17 @@ export function LoginForm({
         />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="password">{dict.auth.password}</Label>
+        <div className="flex items-center justify-between">
+          <Label htmlFor="password">{dict.auth.password}</Label>
+          {mode === "login" && (
+            <Link
+              href="/forgot-password"
+              className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+            >
+              {dict.auth.forgotPassword}
+            </Link>
+          )}
+        </div>
         <Input
           id="password"
           name="password"
