@@ -5,11 +5,12 @@ import { WelcMark } from "@/components/brand/WelcMark";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: { ref?: string };
+  searchParams: Promise<{ ref?: string }>;
 }) {
+  const { ref } = await searchParams;
   const dict = await getDictionary();
   const referredBy =
-    typeof searchParams.ref === "string" ? searchParams.ref : undefined;
+    typeof ref === "string" ? ref : undefined;
   return (
     <div className="w-full max-w-sm space-y-8">
       {/* Mark + heading */}

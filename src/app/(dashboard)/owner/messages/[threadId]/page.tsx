@@ -16,8 +16,9 @@ import type {
 export default async function OwnerThreadPage({
   params,
 }: {
-  params: { threadId: string };
+  params: Promise<{ threadId: string }>;
 }) {
+  const { threadId } = await params;
   const dict = await getDictionary();
   const m = dict.messages;
   if (!isMessagingConfigured()) notFound();
@@ -27,7 +28,7 @@ export default async function OwnerThreadPage({
   const { data: threadData } = await supabase
     .from("message_threads")
     .select("*")
-    .eq("id", params.threadId)
+    .eq("id", threadId)
     .single<MessageThread>();
   if (!threadData) notFound();
 
@@ -40,7 +41,7 @@ export default async function OwnerThreadPage({
   const { data: msgs } = await supabase
     .from("messages")
     .select("*")
-    .eq("thread_id", params.threadId)
+    .eq("thread_id", threadId)
     .order("created_at", { ascending: true });
 
   const messages: DecryptedMessage[] = ((msgs as MessageRow[] | null) ?? []).map(
@@ -54,7 +55,7 @@ export default async function OwnerThreadPage({
   );
 
   // Clear the owner's unread counter for this thread.
-  await supabase.rpc("rpc_mark_thread_read", { p_thread_id: params.threadId });
+  await supabase.rpc("rpc_mark_thread_read", { p_thread_id: threadId });
 
   return (
     <div className="mx-auto flex h-[calc(100vh-7rem)] max-w-2xl flex-col">
@@ -98,7 +99,7 @@ export default async function OwnerThreadPage({
 
       {/* Reply */}
       <div className="rounded-b-2xl border border-t-0">
-        <ReplyBox mode="owner" threadId={params.threadId} dict={dict} />
+        <ReplyBox mode="owner" threadId={threadId} dict={dict} />
       </div>
     </div>
   );
