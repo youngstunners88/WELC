@@ -58,3 +58,81 @@ Actions, and the nonce-based CSP), and shipped as its own change.
   enumerable, and the content is non-sensitive course material. If stricter
   control is ever needed, switch the student/teacher pages from public URLs to
   short-lived signed URLs (`createSignedUrl`) and set the bucket `public = false`.
+
+## SECURITY DEFINER inventory (deployed DB, audited 2026-12-10)
+
+Source: `pg_get_functiondef` / `pg_proc.proacl` on the live project. 27
+SECURITY DEFINER functions in `public`. All 27 pin `search_path = public`.
+`anon` and `PUBLIC` hold EXECUTE on none of them (before and after
+`20260903_secdef_grants_lockdown.sql`, which re-asserts this and fails loudly on
+drift). "Grants" are listed as before -> after; auth = `authenticated`,
+svc = `service_role`.
+
+Client-callable RPCs (authenticated + svc; anon never needs these, every caller is post-login):
+
+| Function | Auth check (inside function) | search_path | Grants | Verdict |
+|---|---|---|---|---|
+| auth_user_role() | Helper: reads own role via `auth.uid()`; returns null for anon. Used by RLS + RPCs | public | auth,svc -> same | OK (auth EXECUTE required for RLS evaluation) |
+| owner_dashboard_stats() | `auth_user_role() <> 'owner'` raises | public | auth,svc -> same | OK |
+| reject_teacher_request(uuid) | owner only | public | auth,svc -> same | OK (note A) |
+| set_user_role(uuid,text) | owner only; role enum validated | public | auth,svc -> same | OK (note A) |
+| rpc_ack_message(uuid) | message must be in caller's own thread (`t.member_id = auth.uid()`) | public | auth,svc -> same | OK |
+| rpc_cancel_broadcast(uuid) | owner only | public | auth,svc -> same | OK |
+| rpc_delete_my_account() | `auth.uid()` not null; owner refused; deletes only own row | public | auth,svc -> same | OK |
+| rpc_end_session(uuid) | `classes.teacher_id = auth.uid()` (column is NOT NULL, so the NULL-bypass case cannot occur) | public | auth,svc -> same | OK |
+| rpc_start_session(uuid) | same as rpc_end_session | public | auth,svc -> same | OK |
+| rpc_export_my_data() | `auth.uid()` not null; only own rows | public | auth,svc -> same | OK |
+| rpc_log_audit(text,text,text,jsonb) | `auth.uid()` not null; actor/role taken from session | public | auth,svc -> same | OK functionally; see note B |
+| rpc_log_session(uuid,int) | teacher owns session; minutes 1..600 | public | auth,svc -> same | OK |
+| rpc_mark_thread_read(uuid) | owner branch via `auth_user_role()`; else restricted to `member_id = auth.uid()` | public | auth,svc -> same | OK |
+| rpc_member_reply(text) | role in (teacher,student); writes only to caller's own thread; cannot create a thread | public | auth,svc -> same | OK (upholds no member-to-member messaging) |
+| rpc_owner_broadcast(text,text,bool) | owner only | public | auth,svc -> same | OK |
+| rpc_owner_dm(uuid,text) | owner only | public | auth,svc -> same | OK |
+| rpc_owner_reply(uuid,text) | owner only | public | auth,svc -> same | OK |
+| rpc_schedule_broadcast(...) | owner only | public | auth,svc -> same | OK |
+| rpc_send_reminder(text,uuid,text) | role in (owner,teacher); teacher scoped to own classes; `all_students` owner only. Returns student phone only to those roles | public | auth,svc -> same | OK |
+| rpc_teacher_digests(date) | role in (owner,teacher); teacher sees own row only | public | auth,svc -> same | OK |
+| rpc_teacher_names(uuid[]) | Any authenticated user, by design; returns id + full_name only (no email/phone) | public | auth,svc -> same | OK (intended) |
+
+Internal functions (no client role needs EXECUTE):
+
+| Function | Kind / auth | search_path | Grants | Verdict |
+|---|---|---|---|---|
+| handle_new_user() | Trigger on `auth.users`; hard-codes `role='student'` | public | svc only -> same | OK |
+| _welc_fanout_broadcast(uuid) | Internal helper, no check by design; reachable only from owner-checked RPC / cron | public | svc only -> same | OK (must stay un-granted to clients) |
+| dispatch_due_broadcasts() | cron job | public | svc only -> same | OK |
+| dispatch_due_reminders() | cron job | public | svc only -> same | OK |
+| notify_monthly_digests() | cron job | public | svc only -> same | OK |
+| send_session_reminders() | cron job | public | svc only -> same | OK |
+
+Notes
+- A. `reject_teacher_request` / `set_user_role` accept any `target_user_id`
+  (including another owner or the caller) and can demote the last owner. Owner-only
+  callers, so not an escalation; consider a last-owner guard.
+- B. `rpc_log_audit` lets any authenticated user write arbitrary `action` /
+  `target_type` strings into `audit_log` with their own real actor id and role.
+  Cannot impersonate others, but a student can add noise such as
+  `broadcast.send` entries. Integrity-only; consider an allowlist of actions.
+- C. `rpc_check_and_bump_ai_usage` and table `ai_usage_daily` are defined in
+  `20260614_security_hardening.sql` but do NOT exist in the live DB, so
+  `/api/ai/chat` gets an RPC error and answers 429 for every user. Migration
+  `20260614` appears not (fully) applied; apply it or investigate.
+- Not SECURITY DEFINER, out of scope: `enforce_commitment_window()` (trigger)
+  still carries the default PUBLIC/anon EXECUTE; harmless but could be revoked.
+
+## Rate limiting, leaked passwords, error tracking (reviewed 2026-12-10)
+
+- **Rate limiting stays in-memory (`src/lib/rate-limit.ts`).** Per-instance
+  counts on Vercel are acceptable here: login/signup sit in front of Supabase
+  Auth's own server-side limits, and a shared pre-auth limiter would need an
+  anon-writable table/RPC (a new abuse surface) and raises the lockout risk
+  CLAUDE.md warns about. The AI chat's durable cap is the DB-side
+  `rpc_check_and_bump_ai_usage` — which only works once `20260614` is applied
+  (see note C above; until then AI chat fails closed with 429 for everyone).
+- **Leaked-password (HIBP) checking** runs in-app in `signUp`. Signup is the
+  only in-app path that sets a password (there is no change/reset flow). Any
+  future password change or reset must call `isPasswordPwned` too.
+- **Error tracking:** whether `NEXT_PUBLIC_ERROR_INGEST_URL` is set in Vercel
+  Production is unverified (the Vercel API returned 403 for env listing). If
+  unset, errors only reach Vercel's short-lived runtime logs. Sentry's free tier
+  is the suggested option; the owner decides.
