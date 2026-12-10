@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
 import type { Dictionary } from "@/lib/i18n";
+import { qrImageSrc } from "@/lib/security/qr-image-src";
 
 type Status = "loading" | "disabled" | "enrolling" | "enabled";
 
@@ -146,21 +147,15 @@ export function TwoFactorCard({ dict }: { dict: Dictionary }) {
   }
 
   if (status === "enrolling") {
+    const qrSrc = qrImageSrc(qrSvg);
     return (
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">{t.scanHint}</p>
-        {qrSvg && (
+        {qrSrc && (
           <div className="flex justify-center">
-            {qrSvg.startsWith("data:") ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={qrSvg} alt="2FA QR" className="h-44 w-44" />
-            ) : (
-              <div
-                className="h-44 w-44 [&_svg]:h-full [&_svg]:w-full"
-                // Supabase returns a self-contained SVG string for the QR code.
-                dangerouslySetInnerHTML={{ __html: qrSvg }}
-              />
-            )}
+            {/* Rendered via <img>, never as injected HTML: see qrImageSrc. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={qrSrc} alt="2FA QR" className="h-44 w-44" />
           </div>
         )}
         {secret && (
